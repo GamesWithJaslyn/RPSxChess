@@ -62,8 +62,7 @@ public class BoardTilesView : MonoBehaviour
             var spawnedTile = Instantiate(_tile, new Vector3(j, y),
             Quaternion.identity, TilesParent);
             spawnedTile.name = $"Tile({j}, {y})";
-            spawnedTile.AddComponent<TileView>().Init(_boardModel.GetAllTiles()
-            .Find(t => t.ID == x), _boardModel);
+            spawnedTile.AddComponent<TileView>().Init(_boardModel.GetAllTiles()[x], _boardModel);
 
             TilePos[x] = new Vector3(j, y);
             j += change;
@@ -83,11 +82,11 @@ public class BoardTilesView : MonoBehaviour
 
     private void InitializePieces()
     {
-        Dictionary<IPieceModel, GameObject> pieceKey = new Dictionary<IPieceModel, GameObject>();
+        Dictionary<IPieceModel, PieceView> pieceKey = new Dictionary<IPieceModel, PieceView>();
 
         foreach (IPieceModel piece in _boardModel.GetAllPieces())
         {
-            ITileModel tile = _boardModel.GetAllTiles().Find(tile => tile.ID == piece.Position);
+            ITileModel tile = _boardModel.GetAllTiles()[piece.Position];
             tile.EnterPiece(piece);
             pieceKey.Add(piece, InstaniatePiece(piece, _piecePrefab));
         }
@@ -95,7 +94,7 @@ public class BoardTilesView : MonoBehaviour
         _boardModel.SetPiecesDictionary(pieceKey);
     }
 
-    private GameObject InstaniatePiece(IPieceModel piece, GameObject piecePrefab)
+    private PieceView InstaniatePiece(IPieceModel piece, GameObject piecePrefab)
     {
         Vector3 position = TilePos[piece.Position];
         position.z = -1;
@@ -103,12 +102,13 @@ public class BoardTilesView : MonoBehaviour
         var spawnedPiece = Instantiate(piecePrefab, position,
         Quaternion.identity, PiecesParent);
         spawnedPiece.AddComponent<PieceView>().Init(piece, Color);
-        _pieceViews.Add(spawnedPiece.GetComponent<PieceView>());
+        PieceView view = spawnedPiece.GetComponent<PieceView>();
+        _pieceViews.Add(view);
 
         _piecePos[piece.Position] = position;
         spawnedPiece.name = piece.Team.ToString() + "_" + piece.PieceType.ToString();
 
-        return spawnedPiece;
+        return view;
     }
 
     public List<PieceView> GetPieceViews()

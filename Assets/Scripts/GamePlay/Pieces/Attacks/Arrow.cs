@@ -11,6 +11,7 @@ public class Arrow : MonoBehaviour
     private AAttackingPiece _pieceModel;
     private float _speed = 7f;
     private bool _arrowShot;
+    private bool _showing;
 
     public event Action<bool> OnArrowReachedTarget;
     void Start()
@@ -21,10 +22,12 @@ public class Arrow : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (_pieceModel != null)
+        if (_pieceModel != null && _showing)
         {
             if (_pieceModel is AAttackingPiece attack && !_arrowShot)
             {
+                if (_pieceModel.PieceType != PieceType.Bow || !_pieceModel.IsAlive) { return; }
+
                 Vector3 mousePos = Input.mousePosition;
                 mousePos.z = Mathf.Abs(Camera.main.transform.position.z - transform.position.z);
                 mousePos = Camera.main.ScreenToWorldPoint(mousePos);
@@ -79,11 +82,25 @@ public class Arrow : MonoBehaviour
     {
         _image.enabled = true;
         _arrowShot = false;
+        _showing = true;
     }
 
     public void TurnArrowOff()
     {
         _image.enabled = false;
+        _showing = false;
+    }
+
+    private void OnEnable()
+    {
+        if (_pieceModel != null)
+        {
+            _pieceModel.OnShowArrow -= TurnArrowOn;
+            _pieceModel.OnHideArrow -= TurnArrowOff;
+
+            _pieceModel.OnShowArrow += TurnArrowOn;
+            _pieceModel.OnHideArrow += TurnArrowOff;
+        }
     }
 
     private void OnDisable()

@@ -16,8 +16,12 @@ public class Bow_SpecialAttack : ASpecialAttack
         DecreasingRow(ref attackRange);
 
         List<int> withinBoardBounds = WithinBoardBounds.GetTiles(piece.Position, attackRange);
+        return withinBoardBounds;
+    }
 
-        return ValidAttackTiles(board, piece, withinBoardBounds);
+    public override List<int> GetValidSpecialAttackRange(IBoardModel board, IPieceModel piece)
+    {
+        return ValidAttackTiles(board, piece, GetSpecialAttackRange(board, piece));
     }
 
     private List<int> ValidAttackTiles(IBoardModel board, IPieceModel piece, List<int> attackRange)
@@ -49,7 +53,7 @@ public class Bow_SpecialAttack : ASpecialAttack
 
     public override async Task<bool> ExecuteSpecialAttack(IBoardModel board, IPieceModel piece, int targetTileID)
     {
-        List<int> specialAttackRange = GetSpecialAttackRange(board, piece);
+        List<int> specialAttackRange = GetValidSpecialAttackRange(board, piece);
         AAttackingPiece selectedPiece = board.GetSelectedPiece() as AAttackingPiece;
         if (selectedPiece == null || selectedPiece.PieceType != PieceType.Bow)
         {

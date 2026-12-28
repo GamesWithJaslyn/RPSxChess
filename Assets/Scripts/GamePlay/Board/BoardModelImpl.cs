@@ -8,14 +8,13 @@ public class BoardModelImpl : IBoardModel
 {
     public bool _bluesTurn { get; private set; }
     private List<IPieceModel> _allPieces;
-    private List<ITileModel> _allTiles;
-    private Dictionary<IPieceModel, GameObject> _piecesKey;
+    private Dictionary<int, ITileModel> _allTiles;
+    private List<AAttackingPiece> _kingList;
+    private Dictionary<IPieceModel, PieceView> _piecesKey;
 
     private IPieceModel _selectedPiece;
-    private GameObject _selectedPieceView;
+    private PieceView _selectedPieceView;
     private CreateTiles _createTiles;
-
-    private List<AAttackingPiece> _kingList;
 
     public event Action<bool> OnChangeTurn;
     public List<PieceType> SpecialAttackers { get; } = new List<PieceType> { PieceType.Bow };
@@ -25,13 +24,11 @@ public class BoardModelImpl : IBoardModel
         _createTiles = new CreateTiles();
         _allPieces = new CreatePieces(this).GetPieces();
         _allTiles = _createTiles.GetTiles();
-        _piecesKey = new Dictionary<IPieceModel, GameObject>();
+        _piecesKey = new Dictionary<IPieceModel, PieceView>();
         _kingList = new List<AAttackingPiece>();
         _bluesTurn = true;
         _selectedPiece = null;
         _selectedPieceView = null;
-
-        GameState.OnRematch += ResetBoard;
     }
 
     public IPieceModel SelectPiece(int pos)
@@ -52,11 +49,11 @@ public class BoardModelImpl : IBoardModel
                     break;
                 }
             }
-
         }
 
         return _selectedPiece;
     }
+
     public void UnSelectPiece()
     {
         UnHighlightAllTiles();
@@ -67,56 +64,40 @@ public class BoardModelImpl : IBoardModel
         _selectedPiece = null;
         _selectedPieceView = null;
     }
-    private void UnselectAllPieces()
-    {
-        foreach (IPieceModel piece in _allPieces) { piece.IsSelected = false; }
-    }
 
-    public void SetPiecesDictionary(Dictionary<IPieceModel, GameObject> pk) { _piecesKey = pk; }
+    public void SetPiecesDictionary(Dictionary<IPieceModel, PieceView> pk) { _piecesKey = pk; }
     public void SetTilesAsValidMoveTiles(List<Move> validMoveTiles)
     {
         UnHighlightAllTiles();
-        foreach (Move move in validMoveTiles)
+        for (int i = 0; i < validMoveTiles.Count; i++)
         {
-            foreach (ITileModel tile in _allTiles)
-            {
-                if (move.To == tile.ID)
-                {
-                    tile.SetValid(true);
-                }
-            }
+            GetTileAt(validMoveTiles[i].To).SetValid(true);
         }
     }
 
     public void SetTilesAsValidSpecialAttackTiles(List<int> specialAttackTiles)
     {
         UnHighlightAllTiles();
-        foreach (int tileID in specialAttackTiles)
+        for (int i = 0; i < specialAttackTiles.Count; i++)
         {
-            foreach (ITileModel tile in _allTiles)
-            {
-                if (tileID == tile.ID)
-                {
-                    tile.SetSpecialAttackValid(true);
-                }
-            }
+            GetTileAt(specialAttackTiles[i]).SetSpecialAttackValid(true);
         }
     }
 
 
     public IPieceModel GetSelectedPiece() { return _selectedPiece; }
     public List<IPieceModel> GetAllPieces() { return _allPieces; }
-    public List<ITileModel> GetAllTiles() { return _allTiles; }
     public IPieceModel GetPieceAt(int tileID)
     {
         return _allPieces.FirstOrDefault(piece => piece?.Position == tileID);
     }
     public ITileModel GetTileAt(int tileID)
     {
-        return _allTiles.FirstOrDefault(tile => tile?.ID == tileID);
+        return _allTiles[tileID];
     }
 
-    public bool IsInside(int tileID) { return _allTiles.Any(t => t.ID == tileID); }
+    public Dictionary<int, ITileModel> GetAllTiles() { return _allTiles; }
+    public bool IsTileInside(int tileID) { return _allTiles.ContainsKey(tileID); }
     public bool IsBlueTurn() { return _bluesTurn; }
     public void AddPiece(IPieceModel piece) { _allPieces.Add(piece); }
     public void RemovePiece(IPieceModel piece) { _allPieces.Remove(piece); }
@@ -137,9 +118,10 @@ public class BoardModelImpl : IBoardModel
         }
     }
 
-    public bool TryMovePiece(int toTile)
+    public async Task<bool> TryMovePiece(int toTile)
     {
-        if (MovePiece(toTile))
+        bool moveSuccessful = await MovePiece(toTile);
+        if (moveSuccessful)
         {
             return true;
         }
@@ -149,7 +131,7 @@ public class BoardModelImpl : IBoardModel
         }
     }
 
-    public bool MovePiece(int toTile)
+    public async Task<bool> MovePiece(int toTile)
     {
         if (_selectedPiece == null) return false;
         Move moveMade = _selectedPiece.MakeMove(toTile);
@@ -165,9 +147,9 @@ public class BoardModelImpl : IBoardModel
                 targetTile.EnterPiece(null);
                 capturedPiece.SetDead();
 
-                if (ZeroPiecesLeftOfType((AAttackingPiece)capturedPiece))
+                if (IsTargetAKing((AAttackingPiece)capturedPiece))
                 {
-                    GameState.OnGameWon?.Invoke(_selectedPiece.Team);
+                    GameState.OnGameWon?.Invoke(_selectedPiece.Team); // normal kill
                     return true;
                 }
             }
@@ -182,7 +164,8 @@ public class BoardModelImpl : IBoardModel
 
             if (moveMade.Flags.Contains(MoveFlags.Promotion))
             {
-                ChangingInto.Instance.ShowChangeOptions(_selectedPieceView);
+                UnHighlightAllTiles();
+                await ChangingInto.Instance.ShowChangeOptions(_selectedPieceView);
             }
 
             SwitchTurn();
@@ -197,7 +180,7 @@ public class BoardModelImpl : IBoardModel
     public void ShowSpecialAttackRange()
     {
         List<int> specialAttackRange = _selectedPiece.GetSpecialAttack()
-                                                     .GetSpecialAttackRange(this, _selectedPiece);
+                                                     .GetValidSpecialAttackRange(this, _selectedPiece);
         SetTilesAsValidSpecialAttackTiles(specialAttackRange);
         ((AAttackingPiece)_selectedPiece)?.CallShowArrow();
     }
@@ -218,9 +201,9 @@ public class BoardModelImpl : IBoardModel
 
             if (result == true)
             {
-                if (ZeroPiecesLeftOfType((AAttackingPiece)GetPieceAt(tileID)))
+                if (IsTargetAKing((AAttackingPiece)GetPieceAt(tileID)))
                 {
-                    GameState.OnGameWon?.Invoke(selectedPieceTeam);
+                    GameState.OnGameWon?.Invoke(selectedPieceTeam); // special kill move
                     return true;
                 }
 
@@ -238,21 +221,27 @@ public class BoardModelImpl : IBoardModel
         return false;
     }
 
-
     public void UnHighlightAllTiles()
     {
-        foreach (ITileModel tile in _allTiles) { tile.SetValid(false); }
+        for (int i = 0; i < _allTiles.Count; i++)
+        {
+            ITileModel tile = GetTileAt(i);
+            tile.SetValid(false);
+        }
     }
 
     public void SwitchTurn()
     {
-        UnSelectPiece();
-        if (KingCornered()) { return; }
-        _bluesTurn = !_bluesTurn;
-        ChangeBorder();
+        if (GameState.StillPlaying())
+        {
+            UnSelectPiece();
+            _bluesTurn = !_bluesTurn;
+            KingCornered();
+            ChangeBorder();
+        }
     }
 
-    public bool KingCornered()
+    public void KingCornered()
     {
         foreach (AAttackingPiece king in _kingList)
         {
@@ -266,12 +255,8 @@ public class BoardModelImpl : IBoardModel
                 {
                     GameState.OnGameWon?.Invoke(Team.Blue);
                 }
-
-                return true;
             }
         }
-
-        return false;
     }
 
     public void ChangeBorder()
@@ -283,12 +268,17 @@ public class BoardModelImpl : IBoardModel
     {
         _bluesTurn = true;
         UnSelectPiece();
-        ResetTiles();
-
         foreach (IPieceModel piece in _allPieces)
         {
+            ITileModel tile = GetTileAt(piece.Position);
+            tile.EnterPiece(null);
+
             piece.Reset();
+            tile = GetTileAt(piece.Position);
+            tile.EnterPiece(piece);
         }
+
+        ResetTiles();
     }
 
 
@@ -297,22 +287,25 @@ public class BoardModelImpl : IBoardModel
     /// </summary>
     private void ResetTiles()
     {
-        foreach (ITileModel tile in _allTiles)
+        for (int i = 0; i < _allTiles.Count; i++)
         {
-            tile.EnterPiece(null);
-            tile.SetValid(false);
-        }
+            ITileModel tile = GetTileAt(i);
+            if (tile.Occupant == null)
+            {
+                tile.EnterPiece(null);
+                tile.SetValid(false);
+            }
 
-        foreach (IPieceModel piece in GetAllPieces())
-        {
-            ITileModel tile = GetAllTiles().Find(tile => tile.ID == piece.Position);
-            tile.EnterPiece(piece);
+            if (tile.Type != TileType.Regular)
+            {
+                tile.ChangeType(TileType.Regular);
+            }
         }
 
         _createTiles.ChangeToWater(_allTiles);
     }
 
-    private bool ZeroPiecesLeftOfType(AAttackingPiece target)
+    private bool IsTargetAKing(AAttackingPiece target)
     {
         int pieceType = 0;
         AAttackingPiece king = null;
@@ -328,14 +321,14 @@ public class BoardModelImpl : IBoardModel
 
         if (pieceType == 1)
         {
-            if (king != null)
+            if (target != null && !_kingList.Contains(target))
             {
                 king.BecomeKing();
                 _kingList.Add(king);
-                Debug.Log("[BoardModelImpl] - Should become king");
             }
         }
 
         return pieceType == 0;
     }
+
 }

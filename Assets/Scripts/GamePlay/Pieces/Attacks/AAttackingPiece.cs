@@ -62,7 +62,6 @@ public class AAttackingPiece : PieceModelImpl, IPieceModel
     public void BecomeKing()
     {
         IsKing = true;
-        Debug.Log("[AAttackingPiece] - became king");
     }
 
     public void HideArrow()

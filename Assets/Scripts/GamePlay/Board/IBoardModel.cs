@@ -38,8 +38,8 @@ public interface IBoardModel
     /// <summary>
     /// Gets all Tiles on the board.
     /// </summary>
-    /// <returns> Returns a List containing all tiles on the board. </returns>
-    List<ITileModel> GetAllTiles();
+    /// <returns> Returns a dictionary containing all tiles on the board. </returns>
+    Dictionary<int, ITileModel> GetAllTiles();
 
     /// <summary>
     /// Gets the Piece on the given tile ID.
@@ -58,7 +58,7 @@ public interface IBoardModel
     ITileModel GetTileAt(int tileID);
 
 
-    void SetPiecesDictionary(Dictionary<IPieceModel, GameObject> pieceKey);
+    void SetPiecesDictionary(Dictionary<IPieceModel, PieceView> pieceKey);
 
     /// <summary>
     /// Sets the valid move tiles for the selected piece.
@@ -89,14 +89,14 @@ public interface IBoardModel
     /// </summary>
     /// <param name="tileID"></param>
     /// <returns></returns>
-    bool IsInside(int tileID);
-    bool TryMovePiece(int toTile);
+    bool IsTileInside(int tileID);
+    Task<bool> TryMovePiece(int toTile);
 
     /// <summary>
     /// Moves the Selected Piece 
     /// </summary>
     /// <param name="toTile">The tile that the piece will move to</param>
-    bool MovePiece(int toTile);
+    Task<bool> MovePiece(int toTile);
 
     void ShowSpecialAttackRange();
     void HideSpecialAttackRange();

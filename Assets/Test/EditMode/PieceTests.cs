@@ -63,7 +63,7 @@ public class PieceTests
     {
         foreach (PieceModelImpl piece in _boardModel.GetAllPieces())
         {
-            ITileModel tile = _boardModel.GetAllTiles().Find(tile => tile.ID == piece.Position);
+            ITileModel tile = _boardModel.GetTileAt(piece.Position);
             tile.EnterPiece(piece);
         }
 

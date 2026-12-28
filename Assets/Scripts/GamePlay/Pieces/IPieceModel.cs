@@ -39,6 +39,7 @@ public interface IPieceModel
     Team Team { get; }
     int Position { get; }
     PieceType PieceType { get; set; }
+    public IMoveStrategy MoveStrategy { get; }
 
     /// <summary>
     /// Gets the List of tiles this IPiece can move to.
@@ -46,6 +47,7 @@ public interface IPieceModel
     /// <returns> The IMoveStrategy class </returns>
     List<Move> GetValidMoves();
     ISpecialAttack GetSpecialAttack();
+
 
     /// <summary>
     /// Sets the position of this Piece on the board only if the given ID is within its valid moves.

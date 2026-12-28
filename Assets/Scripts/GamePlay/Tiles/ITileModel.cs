@@ -24,6 +24,10 @@ public interface ITileModel
     event Action OnChangeType;
     event Action<IPieceModel> OnPieceEntered;
 
+    /// <summary>
+    /// Enters a piece into this Tile if it meets the requirements (not being a water tile, etc.)
+    /// </summary>
+    /// <param name="piece"> the piece entering the tile</param>
     public void EnterPiece(IPieceModel piece);
     public void SetValid(bool isvalid);
     public void SetSpecialAttackValid(bool isvalid);

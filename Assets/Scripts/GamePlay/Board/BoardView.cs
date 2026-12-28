@@ -18,6 +18,7 @@ public class BoardView : MonoBehaviour
         ChangeColor(true);
         Model.OnChangeTurn += ChangeColor;
         GameState.OnRematch += Reset;
+        GameState.OnRematch += Model.ResetBoard;
 
     }
 
@@ -43,7 +44,7 @@ public class BoardView : MonoBehaviour
         {
             Model.OnChangeTurn -= ChangeColor;
             GameState.OnRematch -= Reset;
-
+            GameState.OnRematch -= Model.ResetBoard;
         }
     }
 }

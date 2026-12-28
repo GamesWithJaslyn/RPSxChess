@@ -66,7 +66,4 @@ public class TileModelImpl : ITileModel
         OnTileSpecialAttackValid?.Invoke(isvalid);
     }
 
-    /// public ITileRule GetRule() { return _tileRule; }
-    /// public int GetID() { return _id; }
-    /// public TileType GetTileType() { return _type; }
 }

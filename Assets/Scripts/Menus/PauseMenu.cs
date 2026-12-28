@@ -28,7 +28,6 @@ public class PauseMenu : MonoBehaviour
 
     public void PressReset()
     {
-        GameObject.FindGameObjectWithTag("Board").GetComponent<BoardTilesView>()._boardModel.ResetBoard();
         ShowPauseMenu(false);
         GameState.Rematch();
     }

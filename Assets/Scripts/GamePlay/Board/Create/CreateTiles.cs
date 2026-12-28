@@ -3,22 +3,21 @@ using System.Collections.Generic;
 
 public class CreateTiles
 {
-    private IBoardModel _board;
-    public List<ITileModel> GetTiles()
+    public Dictionary<int, ITileModel> GetTiles()
     {
-        List<ITileModel> tilesList = new List<ITileModel>();
+        Dictionary<int, ITileModel> tilesList = new Dictionary<int, ITileModel>();
 
         for (int i = 0; i < 121; i++)
         {
             TileModelImpl tile = new TileModelImpl(i, TileType.Regular);
-            tilesList.Add(tile);
+            tilesList.Add(i, tile);
         }
         ChangeToWater(tilesList);
 
         return tilesList;
     }
 
-    public void ChangeToWater(List<ITileModel> tilesList)
+    public void ChangeToWater(Dictionary<int, ITileModel> tilesList)
     {
         var skip = new HashSet<int> { 47, 51, 58, 62, 69, 73 };
         Random random = new Random();
@@ -33,7 +32,7 @@ public class CreateTiles
             int rand = random.Next(1, 3);
             if (rand == 1)
             {
-                tilesList.Find(t => t.ID == i).ChangeType(TileType.Water);
+                tilesList[i].ChangeType(TileType.Water);
             }
         }
     }

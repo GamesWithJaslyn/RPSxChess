@@ -22,13 +22,14 @@ public class PieceView : MonoBehaviour
         _pieceType = gameObject.transform.Find("Type");
 
         Model = model;
-        UpdateType();
         AddEvents();
 
         _arrow = GetComponentInChildren<Arrow>();
         AAttackingPiece attack = (AAttackingPiece)Model;
         _arrow.SetPieceViewAndModel(this, attack);
+        _arrow.TurnArrowOff();
         _arrow.OnArrowReachedTarget += attack.ReachedTarget;
+        UpdateType();
 
 
         UpdateTeamColor(Color.Default_BlueTeam, Color.Default_RedTeam);
@@ -83,14 +84,17 @@ public class PieceView : MonoBehaviour
             case PieceType.Bow:
                 _pieceType.GetComponent<SpriteRenderer>().sprite =
                 PieceImageDataBase.PieceSprites[0];
+                _arrow.enabled = true;
                 break;
             case PieceType.Sword:
                 _pieceType.GetComponent<SpriteRenderer>().sprite =
                 PieceImageDataBase.PieceSprites[1];
+                _arrow.enabled = false;
                 break;
             case PieceType.Pegasus:
                 _pieceType.GetComponent<SpriteRenderer>().sprite =
                 PieceImageDataBase.PieceSprites[2];
+                _arrow.enabled = false;
                 break;
         }
     }
@@ -98,7 +102,7 @@ public class PieceView : MonoBehaviour
     public void Reset()
     {
         SettingActive(true);
-        AddEvents();
+        // AddEvents();
         UpdatePosition(Model.Position);
         UpdateType();
     }

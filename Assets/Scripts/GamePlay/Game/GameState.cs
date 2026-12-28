@@ -74,6 +74,9 @@ public class GameState : MonoBehaviour
     public static void SetState(GamePhase newPhase)
     {
         _currentPhase = newPhase;
+
+        if (_currentPhase == GamePhase.PLAYING) { Instance._isPlaying = true; }
+        else { Instance._isPlaying = false; }
     }
 
     public static void Rematch()

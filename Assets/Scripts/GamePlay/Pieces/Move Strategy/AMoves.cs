@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Mono.CSharp;
 using UnityEngine;
 
-enum BoardEdge { Top, Bottom, Left, Right }
+// enum BoardEdge { Top, Bottom, Left, Right }
 
 /// <summary>
 /// The Abstract class for moves.
@@ -20,32 +20,31 @@ public abstract class AMoves : IMoveStrategy
         foreach (int targetTile in possibleMoves)
         {
             // if tile is not inside this board (out of bounds)
-            if (!board.IsInside(targetTile)) { continue; }
+            if (!board.IsTileInside(targetTile)) { continue; }
 
-            ITileModel tile = board.GetTileAt(targetTile);
+            // if the current piece is a king and on an enemy tile/special attack range
+            if ((piece is AAttackingPiece attackingPiece) &&
+                OnEnemyTileAsKing(board, attackingPiece, targetTile)) { continue; }
+
             // if tile is not enterable
+            ITileModel tile = board.GetTileAt(targetTile);
             if (!tile.Rule.CanEnter(tile, piece)) { continue; }
 
-            // if the current piece is a king and on an enemy tile
-            if (OnEnemyTileAsKing(board, (AAttackingPiece)piece, targetTile)) { continue; }
-
-            if (!OnEnemyTileAsKing(board, (AAttackingPiece)piece, targetTile))
+            IPieceModel targetPiece = tile.Occupant;
+            if (targetPiece == null || targetPiece.IsAlive == false)
             {
-                IPieceModel targetPiece = board.GetTileAt(targetTile).Occupant;
-                if (targetPiece == null || targetPiece.IsAlive == false)
+                EmptyTile(piece, targetTile, moves);
+                continue;
+            }
+            else if (targetPiece.Team != piece.Team && targetPiece.IsAlive)
+            {
+                if (piece is AAttackingPiece attacking)
                 {
-                    EmptyTile(piece, targetTile, moves);
+                    TargetOnTile(targetPiece, attacking, targetTile, moves);
                     continue;
                 }
-                else if (targetPiece.Team != piece.Team && targetPiece.IsAlive)
-                {
-                    if (piece is AAttackingPiece attacking)
-                    {
-                        TargetOnTile(targetPiece, attacking, targetTile, moves);
-                        continue;
-                    }
-                }
             }
+
 
         }
 
@@ -82,57 +81,35 @@ public abstract class AMoves : IMoveStrategy
         }
     }
 
-    // private List<IPieceModel> GetEnemies(IBoardModel board, AAttackingPiece thisPiece)
-    // {
-    //     List<IPieceModel> enemies = new List<IPieceModel>();
-    //     foreach (IPieceModel piece in board.GetAllPieces())
-    //     {
-    //         if (piece.PieceType == thisPiece.AttackerType)
-    //         {
-    //             enemies.Add(piece);
-    //         }
-    //     }
-    //     return enemies;
-    // }
-
     private bool OnEnemyTileAsKing(IBoardModel board, AAttackingPiece thisPiece, int targetTile)
     {
-        if (!thisPiece.IsKing) { return false; }
-        bool OnTile = false;
+        if (!thisPiece.IsKing || !thisPiece.IsAlive) { return false; }
 
-        List<IPieceModel> enemies = new List<IPieceModel>();
-        Debug.Log($"[AMoves] - enemy is: {thisPiece.AttackerType}");
-        Debug.Log($"[AMoves] - enemy is: {board.GetAllPieces().Count}");
-
-
-        foreach (IPieceModel searching in board.GetAllPieces())
+        foreach (IPieceModel enemy in board.GetAllPieces())
         {
-            if (searching.PieceType == thisPiece.AttackerType && searching.Team != thisPiece.Team)
+            if (!enemy.IsAlive || enemy.Team == thisPiece.Team || enemy.PieceType != thisPiece.AttackerType)
             {
-                enemies.Add(searching);
+                continue;
+            }
+
+            foreach (int enemyTileTarget in enemy.MoveStrategy.GetMoveTiles(enemy.Position))
+            {
+                if (board.IsTileInside(enemyTileTarget) && enemyTileTarget == targetTile) { return true; }
+            }
+
+            if (board.SpecialAttackers.Contains(enemy.PieceType))
+            {
+                foreach (int enemyTileTarget in enemy.GetSpecialAttack().GetSpecialAttackRange(board, enemy))
+                {
+                    if (board.IsTileInside(enemyTileTarget) && enemyTileTarget == targetTile)
+                    {
+                        return true;
+                    }
+                }
             }
         }
-
-        foreach (IPieceModel enemy in enemies)
-        {
-            foreach (Move tile in enemy.GetValidMoves())
-            {
-                if (tile.To == targetTile) { OnTile = true; }
-            }
-
-            foreach (int tileId in enemy.GetSpecialAttack().GetSpecialAttackRange(board, enemy))
-            {
-                if (tileId == targetTile) { OnTile = true; }
-            }
-        }
-
-        Debug.Log($"[AMoves] - count of enemies: {enemies.Count}");
-        Debug.Log($"[AMoves] - it is {OnTile}");
-
-        return OnTile;
+        return false;
     }
-
-
 
     private Move CreateMove(int from, int to, List<MoveFlags> flags)
     {

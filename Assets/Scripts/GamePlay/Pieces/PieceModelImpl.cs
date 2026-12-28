@@ -16,7 +16,7 @@ public class PieceModelImpl : IPieceModel
     public bool IsAlive { get; private set; }
     public bool IsPromoted { get; set; }
 
-    private IMoveStrategy _moveStrategy;
+    public IMoveStrategy MoveStrategy { get; private set; }
     private ISpecialAttack _specialAttack;
     private IBoardModel _boardModel;
     private int _originalPos;
@@ -47,13 +47,14 @@ public class PieceModelImpl : IPieceModel
     }
 
 
-    public List<Move> GetValidMoves() { return _moveStrategy.GetValidMoves(_boardModel, this); }
+    public List<Move> GetValidMoves() { return MoveStrategy.GetValidMoves(_boardModel, this); }
     public ISpecialAttack GetSpecialAttack() { return _specialAttack; }
 
     public bool IsSameTeam(Team team) { return Team == team; }
 
     public bool IsItPossibleToChange(int pos)
     {
+        if (this is AAttackingPiece attacker && attacker.IsKing) { return false; }
         bool location;
 
         if (Team.Equals(Team.Blue) && pos > 109 && pos < 121)
@@ -96,7 +97,6 @@ public class PieceModelImpl : IPieceModel
     public virtual void SetDead()
     {
         IsAlive = false;
-        Debug.Log($"[ABAsicPiece] - {Team}_{PieceType} Died!");
         OnDeath?.Invoke();
     }
 
@@ -138,18 +138,18 @@ public class PieceModelImpl : IPieceModel
 
     private void SetMoveStrategy()
     {
-        _moveStrategy = null;
+        MoveStrategy = null;
 
         switch (PieceType)
         {
             case PieceType.Bow:
-                _moveStrategy = new Bow_Moves();
+                MoveStrategy = new Bow_Moves();
                 break;
             case PieceType.Sword:
-                _moveStrategy = new Sword_Moves();
+                MoveStrategy = new Sword_Moves();
                 break;
             case PieceType.Pegasus:
-                _moveStrategy = new Pegasus_Moves();
+                MoveStrategy = new Pegasus_Moves();
                 break;
         }
     }
@@ -168,8 +168,12 @@ public class PieceModelImpl : IPieceModel
 
     public void ChangeInto(PieceType changingInto)
     {
-        SetPieceType(changingInto);
-        IsPromoted = true;
+        if (!IsPromoted)
+        {
+            SetPieceType(changingInto);
+            IsPromoted = true;
+        }
+
     }
 
     public void Reset()

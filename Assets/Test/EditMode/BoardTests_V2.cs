@@ -38,7 +38,7 @@ public class BoardTests_V2
     [Test]
     public void FindingTile()
     {
-        Assert.AreEqual(true, _boardModel.IsInside(35));
+        Assert.AreEqual(true, _boardModel.IsTileInside(35));
     }
 
     [Test]

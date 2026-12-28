@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Mono.CSharp.Linq;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -69,7 +70,7 @@ public class TileView : MonoBehaviour
         _offesetColor = offestC;
     }
 
-    void OnMouseDown()
+    async Task OnMouseDown()
     {
         if (GameState.State().Equals(GamePhase.PLAYING))
         {
@@ -78,14 +79,14 @@ public class TileView : MonoBehaviour
             // Convert the screen position to a world position
             Vector3 mouseWorldPosition = Camera.main.ScreenToWorldPoint(mouseScreenPosition);
             mouseWorldPosition.z = 0f;
-            HandleClick();
+            await HandleClick();
         }
     }
 
-    private void HandleClick()
+    private async Task HandleClick()
     {
         // CASE 1: Trying to move
-        if (_boardModel.MovePiece(_id)) { return; }
+        if (await _boardModel.MovePiece(_id)) { return; }
 
         var selectedPiece = _boardModel.GetSelectedPiece();
         // CASE 2: Selecting a piece

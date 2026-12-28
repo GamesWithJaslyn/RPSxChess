@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,7 +8,9 @@ public class ChangingInto : MonoBehaviour
 {
     [SerializeField] private GameObject _obj;
     [SerializeField] private List<Button> _buttons;
-    private GameObject _currentPiece;
+    private PieceView _currentPiece;
+    private TaskCompletionSource<bool> _tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private static ChangingInto _instance;
 
     public static ChangingInto Instance
@@ -31,43 +34,38 @@ public class ChangingInto : MonoBehaviour
 
     private void Start()
     {
-        _obj.SetActive(false);
-
-        _buttons[0].onClick.AddListener(() => BowClicked());
-        _buttons[1].onClick.AddListener(() => SwordClicked());
-        _buttons[2].onClick.AddListener(() => PegasusClicked());
+        _buttons[0].onClick.AddListener(BowClicked);
+        _buttons[1].onClick.AddListener(SwordClicked);
+        _buttons[2].onClick.AddListener(PegasusClicked);
+        AreButtonsActive(false);
     }
 
-    public void ShowChangeOptions(GameObject model)
+    public async Task ShowChangeOptions(PieceView view)
     {
-        _obj.SetActive(true);
-        AreButtonsActive(true);
-        _currentPiece = model;
+        _tcs = new TaskCompletionSource<bool>(); // creating a new task every time this function is called
 
         GameState.SetState(GamePhase.CHANGINGTYPE);
+        _currentPiece = view;
+        AreButtonsActive(true);
+
+        await _tcs.Task;
     }
 
     public void BowClicked()
     {
-        Debug.Log("[Changing Into] - Bow Clicked");
-        _currentPiece.GetComponent<PieceView>().Model.ChangeInto(PieceType.Bow);
-
+        _currentPiece.Model.ChangeInto(PieceType.Bow);
         ResetButton();
     }
 
     public void SwordClicked()
     {
-        Debug.Log("[Changing Into] - Sword Clicked");
-        _currentPiece.GetComponent<PieceView>().Model.ChangeInto(PieceType.Sword);
-
+        _currentPiece.Model.ChangeInto(PieceType.Sword);
         ResetButton();
     }
 
     public void PegasusClicked()
     {
-        Debug.Log("[Changing Into] - Pegasus Clicked");
-        _currentPiece.GetComponent<PieceView>().Model.ChangeInto(PieceType.Pegasus);
-
+        _currentPiece.Model.ChangeInto(PieceType.Pegasus);
         ResetButton();
     }
 
@@ -76,14 +74,13 @@ public class ChangingInto : MonoBehaviour
     {
         AreButtonsActive(false);
         GameState.SetState(GamePhase.PLAYING);
-
+        _tcs?.TrySetResult(true); // the ? is in case ResetButton() is called before a button is pressed
     }
 
-    public void AreButtonsActive(bool value)
+    public void AreButtonsActive(bool value) { _obj.SetActive(value); }
+
+    private void OnDestroy()
     {
-        foreach (Button but in _buttons)
-        {
-            but.gameObject.SetActive(value);
-        }
+        _tcs?.TrySetCanceled(); // to prevent memory leaks
     }
 }

@@ -49,5 +49,6 @@ public interface IMoveStrategy
     /// <param name="piece"> The Piece that is going to make a move. </param>
     /// <returns> A List of Move </returns>
     List<Move> GetValidMoves(IBoardModel board, IPieceModel piece);
+    public abstract List<int> GetMoveTiles(int piecePos);
 }
 
